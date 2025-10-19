@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/tsparticles@3/tsparticles.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Resume Preview & Analysis</title>
+
+  <style>
+    :root{
+      --bg:#8dc3ee;           /* app background (dark, elegant) */
+      --panel:#b9d1de;        /* cards */
+      --ink:#0c7ba0;          /* primary text */
+      --muted:#93a1c6;        /* secondary text */
+      --brand:#6ea8ff;        /* accent */
+      --brand-strong:#4d8dff; /* accent hover */
+      --ok:#22c55e;           /* success */
+      --bad:#f87171;          /* error */
+      --chip:#1a2240;         /* chip bg */
+      --stroke:#1f2b4d;       /* borders */
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:14px;
+    }
+    
+
+    /* --- Base --- */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+      background: radial-gradient(1200px 800px at 10% -10%, #152040 0%, var(--bg) 40%),
+                  radial-gradient(1200px 800px at 110% 10%, #0a1330 0%, var(--bg) 50%);
+      color:var(--ink);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    header{
+      position:sticky;top:0;z-index:10;
+      backdrop-filter: saturate(140%) blur(6px);
+      background:linear-gradient(180deg, rgba(11,16,32,.75), rgba(11,16,32,.55));
+      border-bottom:1px solid var(--stroke);
+      padding:16px 18px;
+    }
+    header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
+    header h1 { animation: shine 3s infinite alternate; }
+    @keyframes shine {
+      0% { color: var(--ink); }
+      50% { color: var(--brand); text-shadow: 0 0 5px var(--brand); }
+      100% { color: var(--ink); }
+    }
+
+    .wrap{
+      display:grid;grid-template-columns:1fr;gap:18px;padding:18px;align-items:start;
+      max-width:1100px;margin:0 auto;
+    }
+
+    .card{
+      background:var(--panel);
+      border:1px solid var(--stroke);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      transition: transform .2s ease;
+    }
+    .card:hover{ transform: translateY(-2px); }
+    .pad{padding:18px}
+
+    .btn{
+      border:0;border-radius:12px;padding:11px 16px;background:var(--brand);color:#0b1020;cursor:pointer;font-weight:700;letter-spacing:.2px;
+      transition:transform .06s ease, filter .15s ease, background .15s ease; min-height:44px
+    }
+    .btn:hover{background:var(--brand-strong); box-shadow: 0 0 0 3px rgba(110,168,255,.35);}
+    .btn:active{transform:translateY(1px)}
+    .btn.ghost{background:#0f1730;color:var(--ink);border:1px solid var(--stroke)}
+    .btn.danger{background:#ef4444;color:#fff}
+    .btn.print{background:#38bdf8;color:#00101a}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .small{font-size:12px}
+    .muted{color:var(--muted)}
+    .vbar{height:1px;background:var(--stroke);margin:14px 0}
+
+    /* Chips */
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{background:var(--chip);border:1px solid var(--stroke);border-radius:999px;padding:6px 10px;font-size:12px;color:#c9d6ff;
+      box-shadow: inset 0 -1px 0 rgba(255,255,255,.04);
+    }
+
+    /* Decorative: falling papers */
+    .falling-papers {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; overflow: hidden; z-index: -1;
+    }
+    .falling-papers span {
+      position: absolute; top: -60px; width: 30px; height: 40px; background: #fff; border-radius: 4px;
+      opacity: 0.8; transform: rotate(0deg); animation: fallPaper 6s linear infinite;
+      box-shadow: 0 0 10px rgba(255,255,255,0.1);
+    }
+    @keyframes fallPaper {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+    }
+
+    /* --- Resume preview container --- */
+    .resume-shell{ background:#70b4d8; border:1px dashed var(--stroke); border-radius:12px; padding:16px; }
+
+    /* === Elegant Serif (TWO-COLUMN) === */
+    .resume { /* base for all templates */ }
+    .resume.elegant{
+      font-family: "Georgia","Times New Roman",serif;
+      color:#2f2f2f;
+      background:#ffffff;
+      border:1px solid #d8dee9;
+      border-radius:12px;
+      padding:28px;
+      display:grid;
+      grid-template-columns: 34% 66%;
+      gap:24px;
+      line-height:1.6;
+    }
+    .resume.elegant h2,
+    .resume.elegant h3 {
+      font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+      color:#1b1b1b;
+      margin:0 0 8px 0;
+    }
+    .resume.elegant h2{ font-size:26px; }
+    .resume.elegant h3{ font-size:16px; letter-spacing:.3px; text-transform:uppercase }
+
+    .resume.elegant .left-col .name{ font-size:26px; font-weight:700; margin:0 0 4px 0; }
+    .resume.elegant .contact{ font-size:12px; color:#475569; }
+    .resume.elegant .sep{ height:1px; background:#e5e7eb; margin:14px 0; }
+
+    .resume.elegant .section{ margin-bottom:14px; }
+    .resume.elegant .item{ margin-bottom:8px; }
+
+    .resume.elegant .chips .chip{
+      background:#f3f4f6; color:#111827; border:1px solid #e5e7eb;
+      border-radius:6px; padding:4px 8px; font-size:12px;
+    }
+
+    
+
+    
+
+    /* Analysis box */
+    .analysis{margin-top:12px;border-left:6px solid var(--brand);background:#0e1a3a;padding:12px;border-radius:10px;color:#cfe1ff}
+
+    /* Controls */
+    .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+
+    /* Animations on cards & sections */
+    @keyframes fadeIn { 0%{opacity:0;transform:translateY(10px)} 100%{opacity:1;transform:translateY(0)} }
+    .resume-shell, .analysis, .card { animation: fadeIn .6s ease-in-out; }
+
+    /* Print - we export via html2pdf so no special print rules required, but keep minimal */
+    @media print{ header, .print-hide, nav { display:none !important } }
+
+    
+  </style>
+</head>
+<body>
+  <!-- Decorative particles (optional background effect) -->
+  <div id="tsparticles"></div>
+
+  <!-- Fixed Header / Navbar -->
+  <header class="print-hide">
+    <h1>Resume Preview & Analysis</h1>
+    <div class="muted small">Choose design · Preview · Analyze · Export PDF · Navigate</div>
+    <nav class="row" style="margin-top:12px;">
+      <a href="resume-builder.html" class="btn ghost">Resume Builder</a>
+      <a href="resume-preview.html" class="btn ghost">Preview & Analysis</a>
+      <a href="versions.html" class="btn ghost">Versions</a>
+      <a href="cover-letter.html" class="btn ghost">Cover Letter</a>
+      <button onclick="logout()" class="btn danger" style="margin-left:auto;">Logout</button>
+    </nav>
+  </header>
+
+  <!-- Floating papers -->
+  <div class="falling-papers"></div>
+
+  <main class="wrap">
+    <!-- Controls -->
+    <div class="card">
+      <div class="pad">
+        <div class="row controls">
+          <div class="row" style="gap:8px; margin-right:auto;">
+            
+            <select id="resumeStyle" class="btn ghost" style="min-width:180px;">
+              <option value="elegant" selected>Elegant Serif (Two-Column)</option>
+              <option value="modern">Modern Minimal (One-Column)</option>
+              <option value="classic">Classic Professional</option>
+              <option value="creative">Creative Sidebar Layout</option>
+            </select>
+            <button id="applyStyle" class="btn">Apply Style</button>
+          </div>
+
+          <div class="row" style="gap:8px; margin-right:auto;">
+            <button id="btnDownloadPDF" class="btn print">Download PDF</button>
+            <a href="resume-builder.html" class="btn ghost">Back to Builder</a>
+            <button class="btn ghost" onclick="openPortal('indeed')">Apply on Indeed</button>
+            <button class="btn ghost" onclick="openPortal('naukri')">Apply on Naukri</button>
+            <button class="btn ghost" onclick="openPortal('linkedin')">Apply on LinkedIn Jobs</button>
+            
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resume Preview -->
+    <div class="card">
+      <div class="pad">
+        <h3 style="margin:0 0 10px 0;">Generated Resume</h3>
+        <div class="resume-shell">
+          <!-- The styled resume to export -->
+          <div id="resumeOutput" class="resume elegant"></div>
+        </div>
+
+        <!-- Analysis -->
+        <div id="analysisOutput" class="analysis" style="margin-top:16px;"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Particles
+    window.addEventListener('DOMContentLoaded', () => {
+      const container = document.querySelector('.falling-papers');
+      for (let i = 0; i < 15; i++) {
+        const paper = document.createElement('span');
+        paper.style.left = Math.random() * 100 + 'vw';
+        paper.style.animationDuration = 4 + Math.random() * 4 + 's';
+        paper.style.animationDelay = Math.random() * 5 + 's';
+        paper.style.transform = `rotate(${Math.random() * 360}deg)`;
+        container.appendChild(paper);
+      }
+      // Simple particles net
+      tsParticles.load("tsparticles", {
+        background: { color: { value: "#0f1730" } },
+        particles: {
+          number: { value: 50 },
+          size: { value: 3 },
+          move: { enable: true, speed: 1 },
+          color: { value: "#6ea8ff" },
+          links: { enable: true, color: "#6ea8ff" }
+        }
+      });
+    });
+
+    function logout(){
+      localStorage.removeItem('loggedIn');
+      window.location.href="index.html";
+    }
+
+    // Helpers
+    function sanitizeSkills(input) {
+      if (!input) return [];
+      if (Array.isArray(input)) return input;
+      return String(input)
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+    function toLowerSet(arr){ return new Set(arr.map(x => x.toLowerCase())) }
+
+    // Build resume HTML in Elegant Two-Column layout
+    function buildElegantTwoColumn(data){
+      const skills = sanitizeSkills(data.skills);
+      const skillsHtml = skills.map(s=>`<span class="chip">${s}</span>`).join(' ');
+      const contactParts = [
+        data.email || '',
+        data.phone || '',
+        data.linkedin ? `<a href="${data.linkedin}" target="_blank" style="color:#0f4aa5;text-decoration:none;">LinkedIn</a>` : '',
+        data.github ? `<a href="${data.github}" target="_blank" style="color:#0f4aa5;text-decoration:none;">GitHub</a>` : ''
+      ].filter(Boolean).join(' · ');
+
+      return `
+        <div class="left-col">
+          <div class="section">
+            <div class="name">${data.name || 'Your Name'}</div>
+            <div class="contact">${contactParts}</div>
+          </div>
+          <div class="sep"></div>
+
+          <div class="section">
+            <h3>Education</h3>
+            <div class="item">${(data.education || 'Add your education').replace(/\n/g,'<br>')}</div>
+          </div>
+          <div class="sep"></div>
+
+          <div class="section">
+            <h3>Skills</h3>
+            <div class="chips">${skillsHtml || '<span class="muted small" style="font-style:italic;">Add skills</span>'}</div>
+          </div>
+        </div>
+
+        <div class="right-col">
+          <div class="section">
+            <h3>Experience / Projects</h3>
+            <div>${(data.experience || 'Add your experience / projects').replace(/\n/g,'<br>')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildModernMinimal(data){
+  const skills = sanitizeSkills(data.skills);
+  const skillsHtml = skills.map(s=>`<span class="chip">${s}</span>`).join(' ');
+  const contact = [
+    data.email || '',
+    data.phone || '',
+    data.linkedin ? `<a href="${data.linkedin}" target="_blank" style="color:#0077b5;text-decoration:none;">LinkedIn</a>` : '',
+    data.github ? `<a href="${data.github}" target="_blank" style="color:#333;text-decoration:none;">GitHub</a>` : ''
+  ].filter(Boolean).join(' · ');
+
+  return `
+    <div class="mm-header">
+      <div class="mm-name">${data.name || 'Your Name'}</div>
+      <div class="mm-contact">${contact}</div>
+    </div>
+
+    <div class="mm-section">
+      <h3>Summary</h3>
+      <div>${data.summary || 'Write a brief professional summary here.'}</div>
+    </div>
+
+    <div class="mm-section">
+      <h3>Experience</h3>
+      <div>${(data.experience || 'Add your experience details').replace(/\n/g,'<br>')}</div>
+    </div>
+
+    <div class="mm-section">
+      <h3>Education</h3>
+      <div>${(data.education || 'Add your education details').replace(/\n/g,'<br>')}</div>
+    </div>
+
+    <div class="mm-section">
+      <h3>Skills</h3>
+      <div class="chips">${skillsHtml || '<span class="muted small" style="font-style:italic;">Add skills</span>'}</div>
+    </div>
+  `;
+}  
+    function buildClassicProfessional(data){
+  const skills = sanitizeSkills(data.skills);
+  const skillsHtml = skills.map(s=>`<li>${s}</li>`).join('');
+  const contact = [
+    data.email || '',
+    data.phone || '',
+    data.linkedin ? `<a href="${data.linkedin}" target="_blank">LinkedIn</a>` : '',
+    data.github ? `<a href="${data.github}" target="_blank">GitHub</a>` : ''
+  ].filter(Boolean).join(' | ');
+
+  return `
+    <div class="cp-header">
+      <div class="cp-name">${data.name || 'Your Name'}</div>
+      <div class="cp-contact">${contact}</div>
+    </div>
+
+    <div class="cp-section">
+      <h3>Professional Summary</h3>
+      <p>${data.summary || 'Write a concise professional summary here.'}</p>
+    </div>
+
+    <div class="cp-section">
+      <h3>Experience</h3>
+      <p>${(data.experience || 'Add your experience here').replace(/\n/g,'<br>')}</p>
+    </div>
+
+    <div class="cp-section">
+      <h3>Education</h3>
+      <p>${(data.education || 'Add your education details').replace(/\n/g,'<br>')}</p>
+    </div>
+
+    <div class="cp-section">
+      <h3>Skills</h3>
+      <ul class="cp-skill-list">
+        ${skillsHtml || '<li>Add skills here</li>'}
+      </ul>
+    </div>
+  `;
+}
+    function buildClassicProfessional(data){
+  const skills = sanitizeSkills(data.skills);
+  const skillsHtml = skills.map(s=>`<li>${s}</li>`).join('');
+  const contact = [
+    data.email || '',
+    data.phone || '',
+    data.linkedin ? `<a href="${data.linkedin}" target="_blank">LinkedIn</a>` : '',
+    data.github ? `<a href="${data.github}" target="_blank">GitHub</a>` : ''
+  ].filter(Boolean).join(' | ');
+
+  return `
+    <div class="cp-header">
+      <div class="cp-name">${data.name || 'Your Name'}</div>
+      <div class="cp-contact">${contact}</div>
+    </div>
+
+    <div class="cp-section">
+      <h3>Professional Summary</h3>
+      <p>${data.summary || 'Write a concise professional summary here.'}</p>
+    </div>
+
+    <div class="cp-section">
+      <h3>Experience</h3>
+      <p>${(data.experience || 'Add your experience here').replace(/\n/g,'<br>')}</p>
+    </div>
+
+    <div class="cp-section">
+      <h3>Education</h3>
+      <p>${(data.education || 'Add your education details').replace(/\n/g,'<br>')}</p>
+    </div>
+
+    <div class="cp-section">
+      <h3>Skills</h3>
+      <ul class="cp-skill-list">
+        ${skillsHtml || '<li>Add skills here</li>'}
+      </ul>
+    </div>
+  `;
+}
+
+    function buildCreativeSidebar(data){
+  const skills = sanitizeSkills(data.skills);
+  const skillsHtml = skills.map(s=>`<li>${s}</li>`).join('');
+  const contact = [
+    data.email || '',
+    data.phone || '',
+    data.linkedin ? `<a href="${data.linkedin}" target="_blank">LinkedIn</a>` : '',
+    data.github ? `<a href="${data.github}" target="_blank">GitHub</a>` : ''
+  ].filter(Boolean).join('<br>');
+
+  return `
+    <div class="cs-left">
+      <div class="cs-name">${data.name || 'Your Name'}</div>
+      <div class="cs-contact">${contact}</div>
+      <div class="cs-section">
+        <h3>Skills</h3>
+        <ul>${skillsHtml || '<li>Add skills here</li>'}</ul>
+      </div>
+    </div>
+
+    <div class="cs-right">
+      <div class="cs-section">
+        <h3>Summary</h3>
+        <p>${data.summary || 'Write a brief professional summary here.'}</p>
+      </div>
+
+      <div class="cs-section">
+        <h3>Experience</h3>
+        <p>${(data.experience || 'Add experience details here').replace(/\n/g,'<br>')}</p>
+      </div>
+
+      <div class="cs-section">
+        <h3>Education</h3>
+        <p>${(data.education || 'Add your education details').replace(/\n/g,'<br>')}</p>
+      </div>
+    </div>
+  `;
+}
+
+
+
+
+    // Analysis logic (weighted score + ATS + JD match)
+    function analyzeResume(data){
+      let score = 0; const feedback = [];
+
+      // Contact (10)
+      if (data.email && data.phone){ score += 10; feedback.push('✅ Contact Info present'); }
+      else { feedback.push('❌ Missing Contact Info'); }
+
+      // Education (20)
+      if ((data.education||'').trim().length > 5){ score += 20; feedback.push('✅ Education section filled'); }
+      else { feedback.push('❌ Add more details in Education'); }
+
+      // Experience (30)
+      if ((data.experience||'').trim().length > 10){ score += 30; feedback.push('✅ Experience section looks good'); }
+      else { feedback.push('❌ Experience is too short'); }
+
+      // Skills (40)
+      const reqLower = toLowerSet(['Python','Java','C++','C#','SQL','HTML','CSS','JavaScript','React']);
+      const skills = sanitizeSkills(data.skills);
+      let matchCount = 0;
+      skills.forEach(s=>{ if (reqLower.has(String(s).toLowerCase())) matchCount++; });
+      const skillScore = Math.min(matchCount*10, 40); score += skillScore;
+      feedback.push(skillScore>=25 ? '✅ Strong skills section' : '❌ Add more technical skills (Python, Java, SQL, etc.)');
+
+      // JD Match %
+      let jdMatchPercent = 0;
+      if ((data.jobdesc||'').length){
+        const jdTokens = (data.jobdesc.toLowerCase().match(/[a-zA-Z+#.]+/g) || [])
+          .map(w=>w.replace('nodejs','node.js'));
+        const jdSet = new Set(jdTokens);
+        const skillsLower = skills.map(s=>String(s).toLowerCase());
+        const uniqueSkills = Array.from(new Set(skillsLower));
+        const matches = uniqueSkills.filter(s => jdSet.has(s));
+        jdMatchPercent = Math.round(matches.length / Math.max(1, uniqueSkills.length) * 100);
+        feedback.push(jdMatchPercent>60 ? `✅ Good JD Match: ${jdMatchPercent}%` : `❌ Low JD Match: ${jdMatchPercent}% — add JD keywords`);
+      }
+
+      // ATS Score
+      let atsScore = 0; const atsFeedback = [];
+      const hasEdu = (data.education||'').length > 5;
+      const hasExp = (data.experience||'').length > 5;
+      const hasSkills = sanitizeSkills(data.skills).length > 0;
+      if (hasEdu && hasExp && hasSkills){ atsScore += 40; atsFeedback.push('✅ Standard sections found (Education, Experience, Skills)'); }
+      else { atsFeedback.push('❌ Missing important sections (Education/Experience/Skills)'); }
+      if (sanitizeSkills(data.skills).length >= 5){ atsScore += 30; atsFeedback.push('✅ Good number of skills (ATS prefers 5+)'); }
+      else { atsFeedback.push('❌ Add more skills to improve ATS score'); }
+      if (jdMatchPercent > 50){ atsScore += 30; atsFeedback.push(`✅ JD Match is strong (${jdMatchPercent}%)`); }
+      else if ((data.jobdesc||'').length){ atsFeedback.push(`❌ JD Match is weak (${jdMatchPercent}%)`); }
+      feedback.push(`<b>ATS Score:</b> ${atsScore}/100`);
+      atsFeedback.forEach(f=>feedback.push(f));
+
+      // Job Recommendations (simple heuristic)
+      const jobRolesDB = {
+        'Web Developer': ['HTML','CSS','JavaScript','React'],
+        'Backend Developer': ['Java','Spring','SQL','APIs'],
+        'Data Analyst': ['Python','SQL','Excel','Statistics'],
+        'Machine Learning Engineer': ['Python','TensorFlow','ML','Data Science'],
+        'Full Stack Developer': ['HTML','CSS','JavaScript','React','Node.js','SQL']
+      };
+      const recommendations = [];
+      const skillsLower = sanitizeSkills(data.skills).map(s=>String(s).toLowerCase());
+      for(const role in jobRolesDB){
+        const req = jobRolesDB[role].map(x=>x.toLowerCase());
+        const m = req.filter(r=>skillsLower.includes(r));
+        const pct = Math.round(m.length/req.length*100);
+        if (pct>40) recommendations.push(`${role} (${pct}% match)`);
+      }
+      if (recommendations.length) feedback.push(`<b>Recommended Jobs:</b> ${recommendations.join(', ')}`);
+      else feedback.push('❌ No strong job recommendations found. Add more relevant skills.');
+
+      // AI Suggestions
+      const suggestions=[];
+      if ((data.experience||'').split(/\s+/).length < 20) suggestions.push('💡 Expand Experience with achievements and measurable outcomes.');
+      const eduLower=(data.education||'').toLowerCase();
+      if (!/(b\.?tech|be|degree|bachelor|master|mca|bca)/.test(eduLower) || (data.education||'').split(/\s+/).length < 10) suggestions.push('💡 Add details in Education (degree, university, GPA, year).');
+      if (sanitizeSkills(data.skills).length < 5) suggestions.push('💡 Add at least 5–8 relevant skills.');
+      const verbs=['developed','designed','led','managed','created','implemented','built','organized','optimized','improved'];
+      const expLower=(data.experience||'').toLowerCase();
+      if (!verbs.some(v=>expLower.includes(v))) suggestions.push('💡 Use strong action verbs (Developed, Led, Designed, Implemented).');
+      if (suggestions.length) feedback.push('<b>AI Suggestions:</b><br>'+suggestions.join('<br>'));
+      else feedback.push('✅ Your resume looks well-structured with strong details!');
+
+      return { score, feedbackHtml: `<h4>Resume Score: ${score}/100</h4><ul>${feedback.map(f=>`<li>${f}</li>`).join('')}</ul>` };
+    }
+
+    function loadData(){
+      try{
+        const raw = localStorage.getItem('resumeData');
+        if(!raw) return {};
+        const data = JSON.parse(raw);
+        // attach convenience: github if present in text
+        if (!data.github && data.experience && /github\.com\/[^\s)]+/i.test(data.experience)) {
+          data.github = data.experience.match(/github\.com\/[^\s)]+/i)[0];
+        }
+        return data;
+      }catch(e){ return {}; }
+    }
+
+    function render(){
+  const data = loadData();
+  const resume = document.getElementById('resumeOutput');
+  const style = document.getElementById('resumeStyle').value;
+
+  if(style === 'modern'){
+  resume.className = 'resume modern';
+  resume.innerHTML = buildModernMinimal(data);
+}
+else if(style === 'classic'){
+  resume.className = 'resume classic';
+  resume.innerHTML = buildClassicProfessional(data);
+}
+else if(style === 'creative'){
+  resume.className = 'resume creative';
+  resume.innerHTML = buildCreativeSidebar(data);
+}
+else{
+  resume.className = 'resume elegant';
+  resume.innerHTML = buildElegantTwoColumn(data);
+}
+
+
+  const analysis = analyzeResume(data);
+  document.getElementById('analysisOutput').innerHTML = analysis.feedbackHtml;
+}
+
+    // Style selector (future-ready; currently only elegant)
+    document.getElementById('applyStyle').addEventListener('click', ()=>{
+      const style = document.getElementById('resumeStyle').value;
+      const resume = document.getElementById('resumeOutput');
+      resume.className = 'resume ' + style;
+    });
+
+    // PDF Download (ONLY resume box)
+    document.getElementById('btnDownloadPDF').addEventListener('click', ()=>{
+      const element = document.getElementById('resumeOutput');
+      const opt = {
+        margin:       0.4,
+        filename:     'My_Resume.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true },
+        jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    });
+
+    
+    function openPortal(which){
+  // Pull fresh data
+  let data = {};
+  try{ data = JSON.parse(localStorage.getItem('resumeData')||'{}'); }catch(e){}
+
+  const skills = (Array.isArray(data.skills)? data.skills.join(', ') : (data.skills||'')).trim();
+  const roleFromJD = (data.jobdesc||'').match(/(frontend|react|node|full\s*stack|backend|java|python|data|ml|devops|cloud|android|ios|flutter|django|spring|.net|sql|analyst|engineer|developer)/i)?.[0] || '';
+  const role = roleFromJD || 'software developer';
+  const query = encodeURIComponent(`${role} ${skills}`.replace(/\s+/g,' ').trim()).slice(0,120);
+
+  // You can tweak country-specific domains if needed
+  if(which==='indeed'){
+    // If India-specific, you can use indeed.co.in; using .com is broadly ok
+    window.open(`https://www.indeed.com/jobs?q=${query}`, '_blank');
+  }else if(which==='naukri'){
+    // Naukri expects kebab words; fallback to query param
+    const path = encodeURIComponent((roleFromJD||'software developer').replace(/\s+/g,'-'));
+    window.open(`https://www.naukri.com/${path}-jobs?keywords=${query}`, '_blank');
+  }else if(which==='linkedin'){
+    window.open(`https://www.linkedin.com/jobs/search/?keywords=${query}`, '_blank');
+  }
+}
+
+
+    // First render
+    render();
+  </script>
+  <!-- 🔹 Chatbot Widget -->
+<style>
+  .cb-btn{position:fixed;right:18px;bottom:18px;z-index:9999;background:#6ea8ff;color:#00101a;
+    border:0;border-radius:999px;padding:14px 16px;font-weight:800;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .cb-panel{position:fixed;right:18px;bottom:80px;width:330px;max-height:65vh;background:#0f1730;color:#e7ecff;
+    border:1px solid #1f2b4d;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:none;flex-direction:column;overflow:hidden;z-index:9999}
+  .cb-head{padding:12px 14px;background:linear-gradient(180deg, rgba(11,16,32,.85), rgba(11,16,32,.55));border-bottom:1px solid #1f2b4d;font-weight:700}
+  .cb-body{padding:10px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+  .cb-msg{padding:10px 12px;border-radius:10px;line-height:1.45;font-size:14px;max-width:90%}
+  .cb-bot{background:#162349;border:1px solid #223463}
+  .cb-user{background:#6ea8ff;color:#00101a;margin-left:auto}
+  .cb-foot{display:flex;gap:8px;padding:10px;border-top:1px solid #1f2b4d}
+  .cb-in{flex:1;padding:10px;border-radius:10px;border:1px solid #1f2b4d;background:#0b122a;color:#e7ecff}
+  .cb-send{background:#6ea8ff;color:#00101a;border:0;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer}
+  .cb-sugg{display:flex;gap:6px;flex-wrap:wrap;padding:8px;border-top:1px dashed #27335a}
+  .cb-chip{font-size:12px;border-radius:999px;padding:6px 8px;background:#1a2240;border:1px solid #27335a;cursor:pointer}
+  .resume.modern{
+  font-family: "Inter", sans-serif;
+  background:#ffffff;
+  border:1px solid #d8dee9;
+  border-radius:12px;
+  padding:28px;
+  line-height:1.5;
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+  color:#1f2937;
+}
+
+.mm-header{
+  text-align:center;
+  margin-bottom:10px;
+}
+
+.mm-name{
+  font-size:28px;
+  font-weight:700;
+  margin-bottom:4px;
+}
+
+.mm-contact{
+  font-size:13px;
+  color:#475569;
+}
+
+.mm-section h3{
+  margin:0 0 6px 0;
+  font-size:16px;
+  text-transform:uppercase;
+  letter-spacing:.3px;
+  color:#111827;
+  font-weight:700;
+  border-bottom:1px solid #e5e7eb;
+  padding-bottom:4px;
+}
+
+.mm-section{
+  margin-bottom:12px;
+}
+
+.resume.modern .chips .chip{
+  background:#f3f4f6;
+  color:#111827;
+  border:1px solid #e5e7eb;
+  border-radius:6px;
+  padding:4px 8px;
+  font-size:12px;
+}
+.resume.classic{
+  font-family: Arial, sans-serif;
+  background:#ffffff;
+  padding:30px;
+  border:1px solid #d1d5db;
+  border-radius:12px;
+  color:#1f2937;
+  line-height:1.6;
+}
+
+.cp-header{
+  text-align:center;
+  margin-bottom:18px;
+}
+
+.cp-name{
+  font-size:26px;
+  font-weight:700;
+  text-transform:uppercase;
+  margin-bottom:6px;
+}
+
+.cp-contact{
+  font-size:13px;
+  color:#4b5563;
+}
+
+.cp-section{
+  margin-bottom:16px;
+}
+
+.cp-section h3{
+  font-size:15px;
+  text-transform:uppercase;
+  letter-spacing:.3px;
+  margin:0 0 6px 0;
+  color:#111827;
+  border-bottom:1px solid #e5e7eb;
+  padding-bottom:4px;
+}
+
+.cp-skill-list{
+  list-style: disc;
+  margin-left:20px;
+  margin-top:6px;
+}
+.resume.creative{
+  display:flex;
+  background:#ffffff;
+  border:1px solid #d1d5db;
+  border-radius:12px;
+  overflow:hidden;
+  font-family:"Inter",sans-serif;
+  color:#1f2937;
+}
+
+/* Left Sidebar */
+.cs-left{
+  width:30%;
+  background:#f3f4f6;
+  padding:24px;
+  border-right:1px solid #e5e7eb;
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+}
+.cs-name{
+  font-size:24px;
+  font-weight:700;
+  text-transform:uppercase;
+  margin-bottom:6px;
+}
+.cs-contact{
+  font-size:13px;
+  line-height:1.4;
+}
+
+/* Right Content */
+.cs-right{
+  width:70%;
+  padding:28px;
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+}
+
+.cs-section h3{
+  font-size:16px;
+  text-transform:uppercase;
+  margin:0 0 4px 0;
+  color:#111827;
+  border-bottom:1px solid #e5e7eb;
+  padding-bottom:4px;
+}
+
+.cs-section ul{
+  margin:8px 0 0 16px;
+  list-style:disc;
+}
+
+
+
+</style>
+
+<div id="cbPanel" class="cb-panel">
+  <div class="cb-head">🤖 Resume Assistant</div>
+  <div class="cb-body" id="cbBody">
+    <div class="cb-msg cb-bot">Hi! I can help you write bullet points, improve ATS score, or tailor to a job description. Try a quick prompt below.</div>
+  </div>
+  <div class="cb-sugg">
+    <span class="cb-chip">Improve my Summary</span>
+    <span class="cb-chip">Tailor to JD</span>
+    <span class="cb-chip">ATS score tips</span>
+    <span class="cb-chip">Bullet points for project</span>
+  </div>
+  <div class="cb-foot">
+    <input id="cbInput" class="cb-in" placeholder="Ask me anything about your resume…" />
+    <button id="cbSend" class="cb-send">Send</button>
+  </div>
+</div>
+<button id="cbBtn" class="cb-btn">💬 Chat</button>
+
+<script>
+(function(){
+  const panel = document.getElementById('cbPanel');
+  const btn = document.getElementById('cbBtn');
+  const body = document.getElementById('cbBody');
+  const input = document.getElementById('cbInput');
+  const send = document.getElementById('cbSend');
+
+  btn.onclick = ()=>{ panel.style.display = panel.style.display==='flex' ? 'none' : 'flex'; panel.style.display==='flex' && input.focus(); };
+  document.querySelectorAll('.cb-chip').forEach(ch=> ch.onclick = ()=>{ input.value = ch.textContent; input.focus(); });
+
+  function getData(){
+    try{ return JSON.parse(localStorage.getItem('resumeData')||'{}'); }catch(e){ return {}; }
+  }
+
+  function addMsg(text, who='bot'){
+    const div = document.createElement('div');
+    div.className = 'cb-msg ' + (who==='bot'?'cb-bot':'cb-user');
+    div.textContent = text;
+    body.appendChild(div);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function summarizeExpForBullets(exp){
+    if(!exp) return ["Add a project or experience first."];
+    // naive split by lines and periods
+    const parts = exp.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+    const out = [];
+    parts.forEach(p=>{
+      const cleaned = p.replace(/^[•\-*]\s*/,'');
+      if(!cleaned) return;
+      // simple action-verb improvement
+      const bullet = cleaned.match(/(develop|design|build|create|implement|optimize|reduce|improve|lead|deploy|migrate|scale|automate)/i)
+        ? cleaned
+        : "Implemented " + cleaned.charAt(0).toLowerCase()+cleaned.slice(1);
+      out.push("• " + bullet.replace(/\.+$/,''));
+    });
+    return out.slice(0,6);
+  }
+
+  function extractKeywords(text){
+    if(!text) return [];
+    const toks = (text.toLowerCase().match(/[a-zA-Z0-9#.+-]{2,}/g)||[]);
+    const stop = new Set(["and","or","the","with","using","for","in","to","of","a","an","on","at","we","are","is","as"]);
+    const freq = {};
+    toks.forEach(t=>{ if(!stop.has(t)) freq[t]=(freq[t]||0)+1; });
+    return Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,15).map(x=>x[0]);
+  }
+
+  function atsTips(data){
+    const tips = [];
+    if(!(data.education||'').trim()) tips.push("Add degree, university, year, and GPA (if good).");
+    if(!(data.experience||'').trim()) tips.push("Add 2–4 experience/projects with measurable results.");
+    const skills = (data.skills||'').split(',').map(s=>s.trim()).filter(Boolean);
+    if(skills.length<6) tips.push("Add 6–12 relevant keywords (skills) matching the JD.");
+    tips.push("Use standard section headings: Summary, Experience, Education, Skills.");
+    tips.push("Use bullets starting with strong verbs (Built, Led, Improved, Optimized, Implemented).");
+    tips.push("Keep file as PDF; avoid tables/graphics for ATS.");
+    return tips;
+  }
+
+  function answer(q){
+    const data = getData();
+    q = q.toLowerCase();
+
+    if(q.includes('bullet') || q.includes('points')){
+      const bullets = summarizeExpForBullets(data.experience);
+      return "Here are improved bullet points based on your Experience:\n\n" + bullets.join('\n');
+    }
+    if(q.includes('ats')){
+      return "ATS Improvement Tips:\n\n• " + atsTips(data).join('\n• ');
+    }
+    if(q.includes('tailor') || q.includes('jd') || q.includes('match')){
+      const kws = extractKeywords(data.jobdesc);
+      return (kws.length ? 
+        "Top JD keywords I found. Try weaving these into your bullets/skills:\n\n" + kws.join(', ')
+        : "Paste a Job Description first. Then click ‘Generate’ on builder to save it.");
+    }
+    if(q.includes('summary') || q.includes('objective')){
+      const name = data.name || "Your Name";
+      const role = (data.jobdesc||'').match(/(developer|engineer|analyst|designer|manager)/i)?.[0] || "Software Engineer";
+      return `Summary suggestion:\n\n${name} — ${role} with hands-on experience in ${(data.skills||'key skills')}. Proven ability to deliver results through ${data.experience? 'projects and internship work' : 'academic projects'}, with strengths in problem-solving, ownership, and writing clean, maintainable code.`;
+    }
+    if(q.includes('skills')){
+      return "Tip: List 6–12 skills that exactly match the JD’s wording. Separate by commas. Prioritize: programming languages, frameworks, cloud/DB, and tools.";
+    }
+    if(q.includes('education')){
+      return "Education section: Degree, University, City, Years, GPA (if ≥ 7.5/10). Add relevant coursework if your experience is light.";
+    }
+    return "I can help with: bullet points, ATS tips, tailoring to JD, summary writing, and keyword extraction. Try: “Tailor to JD” or “Bullet points for project”.";
+  }
+
+  function handleSend(){
+    const val = input.value.trim();
+    if(!val) return;
+    addMsg(val,'user');
+    const resp = answer(val);
+    setTimeout(()=> addMsg(resp,'bot'), 250);
+    input.value = '';
+  }
+
+  send.onclick = handleSend;
+  input.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ handleSend(); } });
+})();
+</script>
+
+</body>
+</html>

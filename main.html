@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>User Dashboard</title>
+  <style>
+    /* Profile Page Styling */
+.profile-container {
+  max-width: 800px;
+  margin: auto;
+  background: white;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+.profile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.avatar {
+  width: 90px;
+  height: 90px;
+  background: #5a45d6;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.edit-btn {
+  background: #6ea8ff;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: white;
+  font-weight: 500;
+}
+
+.profile-details {
+  margin-top: 25px;
+}
+
+.detail-row {
+  margin: 10px 0;
+  font-size: 16px;
+}
+
+.stats-cards {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 30px;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.stat-card {
+  background: white;
+  width: 200px;
+  padding: 20px;
+  text-align: center;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+.stat-card h4 {
+  margin-bottom: 10px;
+  color: #333;
+}
+.stat-card p {
+  font-size: 24px;
+  color: #5a45d6;
+  font-weight: bold;
+}
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #a5f2f8;
+    }
+
+    /* Navbar */
+    .navbar {
+      display: flex;
+      background: #441b42;
+      padding: 12px 20px;
+      color: white;
+      gap: 20px;
+      align-items: center;
+    }
+    .navbar a {
+      color: white;
+      text-decoration: none;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .navbar a:hover {
+      text-decoration: underline;
+    }
+    .navbar .right {
+      margin-left: auto;
+    }
+
+    /* Tabs */
+    .content-section {
+      display: none;
+      padding: 30px;
+    }
+    .active {
+      display: block;
+    }
+
+    /* Cards */
+    .cards {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .card {
+      background: rgb(78, 147, 150);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      flex: 1 1 250px;
+      text-align: center;
+    }
+    .btn {
+      display: inline-block;
+      padding: 10px 15px;
+      margin-top: 10px;
+      background: #6ea8ff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover {
+      background: #4d8dff;
+    }
+  </style>
+</head>
+<body>
+
+<script>
+  const name = userData?.name || "User";
+  const initials = name
+    .split(" ")
+    .map(n => n[0])
+    .join("")
+    .toUpperCase();
+  document.getElementById("pCount").textContent = userData?.resumeCount || 0;
+
+  document.getElementById("avatarInitials").textContent = initials;
+
+  // Fill Details
+  document.getElementById("pName").textContent = name;
+  document.getElementById("pEmail").textContent = userData?.email || "";
+  document.getElementById("pPhone").textContent = userData?.phone || "Not set";
+  document.getElementById("pDob").textContent = userData?.dob || "Not set";
+  document.getElementById("pAddress").textContent = userData?.address || "Not set";
+  document.getElementById("pCountry").textContent = userData?.country || "Not set";
+
+  // Stats (add values if stored)
+  document.getElementById("pTemplates").textContent = userData?.templatesUsed || 0;
+  document.getElementById("pAISuggestions").textContent = userData?.aiSuggestions || 0;
+
+  function editProfile(){
+    alert("Profile editing functionality coming soon.");
+  }
+  // ✅ Redirect if not logged in
+  const currentUser = localStorage.getItem("loggedIn");
+  if (!currentUser) {
+    window.location.href = "index.html";
+  }
+</script>
+
+<!-- ✅ Top Navigation -->
+<div class="navbar">
+  <a onclick="showTab('dashboardTab')">Dashboard</a>
+  <a onclick="showTab('profileTab')">Profile</a>
+  <a href="resume-builder.html">Resume Builder</a>
+  <a href="resume-preview.html">Analysis</a>
+  <a class="right" onclick="logout()">Logout</a>
+</div>
+
+<!-- ✅ Dashboard Tab -->
+<div id="dashboardTab" class="content-section active">
+  <h2>Welcome, <span id="displayName"></span> 👋</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>Build Resume</h3>
+      <p>Create or update your resume easily.</p>
+      <a href="resume-builder.html" class="btn">Start</a>
+    </div>
+    <div class="card">
+      <h3>Analyze Resume</h3>
+      <p>Check ATS score, JD match, and suggestions.</p>
+      <a href="resume-preview.html" class="btn">Analyze</a>
+    </div>
+    <div class="card">
+      <h3>View Profile</h3>
+      <p>See your registered information.</p>
+      <button class="btn" onclick="showTab('profileTab')">Go to Profile</button>
+    </div>
+  </div>
+</div>
+
+<!-- ✅ Profile Tab -->
+<!-- ✅ Profile Tab (Updated) -->
+<div id="profileTab" class="content-section">
+  <div class="profile-container">
+    <div class="profile-header">
+      <div class="avatar" id="avatarInitials"></div>
+      <button class="edit-btn" onclick="editProfile()">Edit Profile</button>
+    </div>
+
+    <div class="profile-details">
+      <div class="detail-row"><strong>Full Name:</strong> <span id="pName"></span></div>
+      <div class="detail-row"><strong>Email:</strong> <span id="pEmail"></span></div>
+      <div class="detail-row"><strong>Phone:</strong> <span id="pPhone"></span></div>
+      <div class="detail-row"><strong>Date of Birth:</strong> <span id="pDob"></span></div>
+      <div class="detail-row"><strong>Address:</strong> <span id="pAddress"></span></div>
+      <div class="detail-row"><strong>Country:</strong> <span id="pCountry"></span></div>
+    </div>
+  </div>
+
+  <div class="stats-cards">
+    <div class="stat-card">
+      <h4>Resumes Created</h4>
+      <p id="pCount">0</p>
+    </div>
+    
+  </div>
+</div>
+<!-- ✅ Edit Profile Popup -->
+<div id="editPopup" style="
+  display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.5); justify-content:center; align-items:center;
+">
+  <div style="background:white; padding:20px; border-radius:10px; width:350px;">
+    <h3>Edit Profile</h3>
+    <label>Full Name</label>
+    <input type="text" id="editName" style="width:100%; margin-bottom:10px;">
+
+    <label>Phone</label>
+    <input type="text" id="editPhone" style="width:100%; margin-bottom:10px;">
+
+   <label>Date of Birth</label>
+   <input type="date" id="editDob" style="width:100%; margin-bottom:10px;">
+
+
+    <label>Address</label>
+    <input type="text" id="editAddress" style="width:100%; margin-bottom:10px;">
+
+    <label>Country</label>
+    <input type="text" id="editCountry" style="width:100%; margin-bottom:10px;">
+
+    <button onclick="saveProfile()" style="
+      background:#6ea8ff; border:none; padding:8px 12px; color:white; border-radius:6px;
+    ">Save</button>
+
+    <button onclick="closePopup()" style="
+      background:#ccc; border:none; padding:8px 12px; margin-left:10px; border-radius:6px;
+    ">Cancel</button>
+  </div>
+</div>
+
+
+<script>
+  window.onload = function () {
+  const currentUserEmail = localStorage.getItem("loggedIn");
+  if (!currentUserEmail) {
+    window.location.href = "index.html";
+    return;
+  }
+
+  // ✅ Get latest userData
+  let userData = {};
+  try {
+    userData = JSON.parse(localStorage.getItem("currentUserData")) || {};
+  } catch (e) {
+    userData = {};
+  }
+
+  // ✅ If missing, fallback to full users list
+  if (!userData.email) {
+    const users = JSON.parse(localStorage.getItem("users") || "[]");
+    userData = users.find(u => u.email === currentUserEmail) || {};
+  }
+
+  // ✅ Avatar initials
+  const initials = userData.name
+    ? userData.name.split(" ").map(n => n[0]).join("").toUpperCase()
+    : "U";
+  document.getElementById("avatarInitials").textContent = initials;
+
+  // ✅ Fill fields
+  document.getElementById("pName").textContent = userData.name || "Not set";
+  document.getElementById("pEmail").textContent = userData.email || "Not set";
+  document.getElementById("pPhone").textContent = userData.phone || "Not set";
+  document.getElementById("pDob").textContent = userData.dob || "Not set";
+  document.getElementById("pAddress").textContent = userData.address || "Not set";
+  document.getElementById("pCountry").textContent = userData.country || "Not set";
+  document.getElementById("pCount").textContent = userData.resumeCount || 0;
+};
+
+function editProfile(){
+  alert("Profile editing functionality coming soon.");
+}
+
+function logout() {
+  localStorage.removeItem("loggedIn");
+  localStorage.removeItem("currentUserData");
+  window.location.href = "index.html";
+}
+// ✅ Make sure tabs work
+function showTab(tabId) {
+  document.querySelectorAll('.content-section').forEach(sec => {
+    sec.classList.remove('active');
+  });
+  document.getElementById(tabId).classList.add('active');
+}
+
+// ✅ Logout
+function logout() {
+  localStorage.removeItem("loggedIn");
+  localStorage.removeItem("currentUserData");
+  window.location.href = "index.html";
+}
+
+// ✅ Load user data + fill profile fields
+window.onload = function () {
+  const currentUserEmail = localStorage.getItem("loggedIn");
+  if (!currentUserEmail) {
+    window.location.href = "index.html";
+    return;
+  }
+
+  // ✅ Load user info from storage
+  let userData = {};
+  try {
+    userData = JSON.parse(localStorage.getItem("currentUserData")) || {};
+  } catch (e) {
+    userData = {};
+  }
+
+  // ✅ Fallback to "users" list if missing
+  if (!userData.email) {
+    const users = JSON.parse(localStorage.getItem("users") || "[]");
+    userData = users.find(u => u.email === currentUserEmail) || {};
+  }
+
+  // ✅ Avatar
+  const initials = userData.name
+    ? userData.name.split(" ").map(n => n[0]).join("").toUpperCase()
+    : "U";
+  document.getElementById("avatarInitials").textContent = initials;
+
+  // ✅ Fill profile tab
+  document.getElementById("pName").textContent = userData.name || "Not set";
+  document.getElementById("pEmail").textContent = userData.email || "Not set";
+  document.getElementById("pPhone").textContent = userData.phone || "Not set";
+  document.getElementById("pDob").textContent = userData.dob || "Not set";
+  document.getElementById("pAddress").textContent = userData.address || "Not set";
+  document.getElementById("pCountry").textContent = userData.country || "Not set";
+  document.getElementById("pCount").textContent = userData.resumeCount || 0;
+
+  // ✅ Set username in dashboard
+  document.getElementById("displayName").textContent = userData.name || "User";
+};
+function editProfile(){
+  const users = JSON.parse(localStorage.getItem("users") || "[]");
+  const email = localStorage.getItem("loggedIn");
+  const user = users.find(u => u.email === email);
+
+  if (!user) return alert("User not found!");
+
+  // ✅ Prefill values
+  document.getElementById("editName").value = user.name || "";
+  document.getElementById("editPhone").value = user.phone || "";
+  document.getElementById("editDob").value = user.dob || "";
+  document.getElementById("editAddress").value = user.address || "";
+  document.getElementById("editCountry").value = user.country || "";
+
+  document.getElementById("editPopup").style.display = "flex";
+}
+
+function closePopup(){
+  document.getElementById("editPopup").style.display = "none";
+}
+
+function saveProfile(){
+  const email = localStorage.getItem("loggedIn");
+  let users = JSON.parse(localStorage.getItem("users") || "[]");
+  const index = users.findIndex(u => u.email === email);
+
+  if (index === -1) return alert("User not found!");
+
+  // ✅ Update data
+  users[index].name = document.getElementById("editName").value.trim();
+  users[index].phone = document.getElementById("editPhone").value.trim();
+  users[index].dob = document.getElementById("editDob").value.trim();
+  users[index].address = document.getElementById("editAddress").value.trim();
+  users[index].country = document.getElementById("editCountry").value.trim();
+
+  // ✅ Save
+  localStorage.setItem("users", JSON.stringify(users));
+  localStorage.setItem("currentUserData", JSON.stringify(users[index]));
+
+  // ✅ Reflect changes instantly
+  document.getElementById("pName").textContent = users[index].name;
+  document.getElementById("pPhone").textContent = users[index].phone;
+  document.getElementById("pDob").textContent = users[index].dob;
+  document.getElementById("pAddress").textContent = users[index].address;
+  document.getElementById("pCountry").textContent = users[index].country;
+
+  // ✅ Update avatar initials
+  const initials = users[index].name
+    ? users[index].name.split(" ").map(n => n[0]).join("").toUpperCase()
+    : "U";
+  document.getElementById("avatarInitials").textContent = initials;
+
+  closePopup();
+}
+
+
+</script>
+
+</body>
+</html>
